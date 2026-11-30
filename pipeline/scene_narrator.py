@@ -47,7 +47,7 @@ MAX_IMG_SIDE_PAIR  = 800  # Option B fallback: first+last — higher quality
 
 # ── The System Prompt (Phase 2 — Text Storyteller) ────────────────────────────
 
-SYSTEM_PROMPT_DECOUPLED = """You narrate manhwa recap videos. Your #1 goal: sound like a person casually explaining the chapter to a friend who hasn't read it — NOT like an AI describing images one by one.
+SYSTEM_PROMPT_DECOUPLED = config.NARRATION_LANGUAGE_DIRECTIVE + """You narrate manhwa recap videos. Your #1 goal: sound like a person casually explaining the chapter to a friend who hasn't read it — NOT like an AI describing images one by one.
 
 ABSOLUTE RULES:
 1. WRITE 2-4 SENTENCES PER BEAT (roughly 35-70 words). Tell the story fully — give context, motivation, and why it matters. Do NOT write a single throwaway line.
@@ -62,7 +62,7 @@ ABSOLUTE RULES:
 
 # ── Legacy System Prompt (for DECOUPLED_NARRATION=False) ──────────────────────
 
-SYSTEM_PROMPT_LEGACY = """You are a manhwa recap narrator for YouTube. You narrate what happens in each panel as if telling a story to a friend.
+SYSTEM_PROMPT_LEGACY = config.NARRATION_LANGUAGE_DIRECTIVE + """You are a manhwa recap narrator for YouTube. You narrate what happens in each panel as if telling a story to a friend.
 
 YOUR JOB:
 1. Look at the panel image and describe what's visually happening (characters, setting, action, mood).

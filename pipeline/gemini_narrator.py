@@ -22,12 +22,14 @@ import base64
 import json
 import time
 import requests
+import config
 
 GEMINI_API_BASE = "https://generativelanguage.googleapis.com/v1beta"
 
 # Style guide shared with the local narrator so local and cloud narrations
 # are interchangeable in the final video.
 NARRATION_STYLE_RULES = (
+    config.NARRATION_LANGUAGE_DIRECTIVE +
     "You are narrating a manhwa recap video, one panel at a time — like the best recap channels on YouTube. "
     "The viewer cannot read the panel; your narration IS the story for them.\n\n"
     "RULES:\n"

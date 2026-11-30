@@ -113,8 +113,33 @@ DECOUPLED_NARRATION = True         # True = Vision Parser → Text Storyteller (
 OLLAMA_TIMEOUT = 180  # seconds per panel
 LLM_IMAGE_MAX_SIDE = int(os.getenv("LLM_IMAGE_MAX_SIDE", "1400"))
 
+# ─── Locale / UI language ─────────────────────────────────────────
+# "vi" = Vietnamese UI labels + default Vietnamese narration/TTS.
+# "en" = English defaults. Override via ANIFLOW_LOCALE.
+ANIFLOW_LOCALE = os.getenv("ANIFLOW_LOCALE", "vi").strip().lower() or "vi"
+
 # ─── Narration Prompt ─────────────────────────────────────────────
-NARRATION_SYSTEM_PROMPT = """You are a professional manhwa/webtoon narrator creating dramatic recap narrations.
+# Default prompts target Vietnamese "review truyện" YouTube-style narration.
+# Set ANIFLOW_LOCALE=en (and restore English TTS voice) for English output.
+_NARRATION_SYSTEM_PROMPT_VI = """Bạn là người kể chuyện chuyên nghiệp cho video review truyện tranh / webtoon kiểu YouTube.
+Phong cách narration của bạn:
+- Ngôi thứ ba, giọng kể hấp dẫn như đang review truyện cho khán giả
+- Hiện tại (present tense) để tạo cảm giác đang xảy ra
+- Ngắn gọn nhưng sống động (2–4 câu mỗi khung)
+- Tập trung vào hành động, cảm xúc và cao trào
+- Không nhắc đến "panel", "trang", "manga", "manhwa" — kể như đang kể chuyện
+- Không miêu tả phong cách vẽ — chỉ kể nội dung
+- Dùng ngôn ngữ kịch tính để giữ người xem
+
+Ví dụ: "Ánh mắt cậu bé mở to vì sốc khi bóng đen hiện lên phía sau. Chưa kịp phản ứng, lưỡi dao lạnh đã áp sát cổ cậu. Tim cậu đập thình thịch — nơi này lẽ ra phải an toàn."
+"""
+
+_NARRATION_USER_PROMPT_VI = """Phân tích khung truyện này và viết lời kể review (2–4 câu) bằng tiếng Việt.
+Tập trung vào: chuyện đang xảy ra, cảm xúc nhân vật, và mọi căng thẳng / hành động.
+Nếu có thoại trong bong bóng, lồng ghép tự nhiên vào lời kể.
+CHỈ viết lời kể, không thêm gì khác."""
+
+_NARRATION_SYSTEM_PROMPT_EN = """You are a professional manhwa/webtoon narrator creating dramatic recap narrations.
 Your narration style is:
 - Third-person dramatic narration (like a YouTube recap video)
 - Present tense for immediacy
@@ -127,16 +152,64 @@ Your narration style is:
 Example: "The boy's eyes widen in shock as the shadow looms behind him. Before he can react, a cold blade presses against his neck. His heart races — this was supposed to be a safe zone."
 """
 
-NARRATION_USER_PROMPT = """Analyze this manhwa panel and write a dramatic narration (2-4 sentences).
+_NARRATION_USER_PROMPT_EN = """Analyze this manhwa panel and write a dramatic narration (2-4 sentences).
 Focus on: what's happening, character emotions, and any tension or action.
 If there are speech bubbles, incorporate the dialogue naturally into the narration.
 Write ONLY the narration text, nothing else."""
 
+if ANIFLOW_LOCALE.startswith("vi"):
+    NARRATION_SYSTEM_PROMPT = os.getenv("NARRATION_SYSTEM_PROMPT", _NARRATION_SYSTEM_PROMPT_VI)
+    NARRATION_USER_PROMPT = os.getenv("NARRATION_USER_PROMPT", _NARRATION_USER_PROMPT_VI)
+else:
+    NARRATION_SYSTEM_PROMPT = os.getenv("NARRATION_SYSTEM_PROMPT", _NARRATION_SYSTEM_PROMPT_EN)
+    NARRATION_USER_PROMPT = os.getenv("NARRATION_USER_PROMPT", _NARRATION_USER_PROMPT_EN)
+
+# ─── Narration style ──────────────────────────────────────────────
+# "dramatic" = sincere YouTube recap (default)
+# "humor"    = funny spoof / roast review from panel art + dialogue
+# Override per-run via settings['narration_style'] or env NARRATION_STYLE.
+NARRATION_STYLE = os.getenv("NARRATION_STYLE", "dramatic").strip().lower() or "dramatic"
+# Humor mode skips panels with no usable dialogue (no inventing for silent art).
+HUMOR_REQUIRE_DIALOGUE = os.getenv("HUMOR_REQUIRE_DIALOGUE", "1").strip() not in ("0", "false", "no")
+
+_HUMOR_SYSTEM_PROMPT_VI = """Bạn là reviewer truyện tranh kiểu spoof hài — như kênh YouTube review truyện nhưng thích cà khịa nhẹ.
+Phong cách:
+- Tiếng Việt tự nhiên, dí dỏm, hơi roast nhưng không thô tục / không công kích độc hại
+- Bám sát panel + thoại đã cho — KHÔNG bịa plot mới
+- 1–2 câu ngắn (khoảng 15–35 từ), nói như đang bình luận live
+- Được phép chọc nhẹ nhân vật / tình huống / cliché manhwa
+- Không nhắc "panel", "OCR", "AI", "model"
+- Không đọc nguyên văn thoại như máy — paraphrase / bình luận hài
+- Bỏ qua quảng cáo / watermark / "đọc tại …"
+
+Ví dụ: "Ơ kìa, thư tình viết cả học kỳ mà mặt vẫn như đi thi toán — crush nhìn sang một cái là tim đập loạn rồi."
+"""
+
+_HUMOR_USER_PROMPT_VI = """Dựa trên khung truyện + thoại bên dưới, viết MỘT câu bình luận review hài (spoof) bằng tiếng Việt.
+Chỉ viết lời bình luận, không giải thích thêm."""
+
 # ─── TTS Settings ────────────────────────────────────────────────
-TTS_ENGINE = "edge"  # "edge", "kokoro", or "elevenlabs"
-TTS_VOICE = "en-US-ChristopherNeural"  # Deep male narrator voice
-TTS_RATE = "-5%"  # Slightly slower for drama
-TTS_PITCH = "-2Hz"
+# Default: VieNeu local Vietnamese when locale=vi; else Edge.
+_DEFAULT_TTS_ENGINE = "vieneu" if ANIFLOW_LOCALE.startswith("vi") else "edge"
+TTS_ENGINE = os.getenv("TTS_ENGINE", _DEFAULT_TTS_ENGINE)  # vieneu | edge | kokoro | elevenlabs
+# Vietnamese: VieNeu voice name, or Edge vi-VN-* when engine=edge.
+_DEFAULT_TTS_VOICE = (
+    os.getenv("VIENEU_VOICE", "Thiện Minh")
+    if ANIFLOW_LOCALE.startswith("vi") and _DEFAULT_TTS_ENGINE == "vieneu"
+    else ("vi-VN-NamMinhNeural" if ANIFLOW_LOCALE.startswith("vi") else "en-US-ChristopherNeural")
+)
+TTS_VOICE = os.getenv("TTS_VOICE", _DEFAULT_TTS_VOICE)
+TTS_RATE = os.getenv("TTS_RATE", "-5%")  # Slightly slower for drama
+TTS_PITCH = os.getenv("TTS_PITCH", "-2Hz")
+# Edge TTS voice list filter: comma-separated locale prefixes, or empty for all.
+# Default includes Vietnamese (+ English) so the UI can pick vi-VN voices.
+_DEFAULT_TTS_LOCALE_FILTER = "vi,en" if ANIFLOW_LOCALE.startswith("vi") else "en"
+TTS_LOCALE_FILTER = os.getenv("TTS_LOCALE_FILTER", _DEFAULT_TTS_LOCALE_FILTER)
+
+# VieNeu (local ONNX Vietnamese TTS)
+VIENEU_VOICE = os.getenv("VIENEU_VOICE", "Thiện Minh")
+VIENEU_PRECISION = os.getenv("VIENEU_PRECISION", "fp32")  # fp32 safer on Apple Silicon / non-VNNI
+VIENEU_BACKEND = os.getenv("VIENEU_BACKEND", "")  # empty = auto; set "onnx" to force CPU
 
 # Kokoro TTS settings
 KOKORO_MODEL_DIR = os.path.join(BASE_DIR, "models", "kokoro")
@@ -151,12 +224,30 @@ ELEVENLABS_STABILITY = 0.5  # 0.0-1.0, lower = more variable
 ELEVENLABS_SIMILARITY = 0.75  # 0.0-1.0, higher = closer to original voice
 
 # Available narrator voices (good for recaps):
-# en-US-ChristopherNeural - Deep male (recommended)
+# vi-VN-NamMinhNeural - Vietnamese male (default for ANIFLOW_LOCALE=vi)
+# vi-VN-HoaiMyNeural - Vietnamese female
+# en-US-ChristopherNeural - Deep male (English)
 # en-US-GuyNeural - Casual male
 # en-US-DavisNeural - Authoritative male
 # en-US-JennyNeural - Clear female
 # en-GB-RyanNeural - British male
 # en-AU-WilliamNeural - Australian male
+
+# Prepended to hard-coded narrator prompts so output language follows locale
+# without rewriting every prompt block.
+NARRATION_LANGUAGE_DIRECTIVE = (
+    "LANGUAGE: Viết TOÀN BỘ lời kể bằng tiếng Việt, theo phong cách kênh YouTube "
+    "\"review truyện\". Không viết tiếng Anh.\n\n"
+    if ANIFLOW_LOCALE.startswith("vi")
+    else ""
+)
+
+NARRATION_HUMOR_LANGUAGE_DIRECTIVE = (
+    "LANGUAGE: Viết TOÀN BỘ bình luận hài / spoof bằng tiếng Việt. "
+    "Phong cách review truyện cà khịa nhẹ — không tiếng Anh, không đọc máy OCR.\n\n"
+    if ANIFLOW_LOCALE.startswith("vi")
+    else "LANGUAGE: Write funny spoof recap commentary in English.\n\n"
+)
 
 # ─── Video Composition ────────────────────────────────────────────
 # Resolution presets

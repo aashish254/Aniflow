@@ -1,11 +1,12 @@
 """
-Text-to-Speech Engine - Unified TTS supporting Edge-TTS, Kokoro TTS, and ElevenLabs.
+Text-to-Speech Engine - Unified TTS supporting VieNeu, Edge-TTS, Kokoro, ElevenLabs.
 """
 import os, asyncio, json
 import edge_tts
 import config
 from pipeline.kokoro_tts import get_kokoro_tts, KOKORO_AVAILABLE
 from pipeline.elevenlabs_tts import get_elevenlabs_tts, ELEVENLABS_AVAILABLE
+from pipeline.vieneu_tts import get_vieneu_tts, VIENEU_AVAILABLE
 
 async def _generate_speech_edge(text, output_path, voice=None, rate=None, pitch=None):
     voice = voice or config.TTS_VOICE
@@ -77,6 +78,10 @@ async def _generate_edge_batch(jobs, concurrency=6):
 
 def generate_speech(text, output_path, voice=None, rate=None, pitch=None, engine=None, speed=1.0):
     engine = engine or config.TTS_ENGINE
+    if engine == "vieneu":
+        if not VIENEU_AVAILABLE:
+            raise RuntimeError("VieNeu not installed. Run: pip install vieneu")
+        return get_vieneu_tts().generate_speech(text, output_path, voice=voice)
     if engine == "kokoro" and KOKORO_AVAILABLE:
         return get_kokoro_tts().generate_speech(text, output_path, voice=voice, speed=speed)
     elif engine == "elevenlabs" and ELEVENLABS_AVAILABLE:
@@ -254,23 +259,50 @@ def _get_audio_duration(audio_path):
         except Exception:
             return 2.0
 
-async def list_voices(language_filter="en"):
+def _locale_prefixes(language_filter):
+    """Normalize TTS_LOCALE_FILTER (comma-separated prefixes, or empty = all)."""
+    if language_filter is None:
+        language_filter = getattr(config, "TTS_LOCALE_FILTER", "en")
+    if isinstance(language_filter, str):
+        language_filter = [p.strip() for p in language_filter.split(",") if p.strip()]
+    return language_filter or []
+
+async def list_voices(language_filter=None):
     try:
         # Add timeout to prevent hanging
         voices = await asyncio.wait_for(edge_tts.list_voices(), timeout=5.0)
+        prefixes = _locale_prefixes(language_filter)
+        def _match(locale):
+            if not prefixes:
+                return True
+            return any(locale.startswith(p) for p in prefixes)
         return [{'name': v['ShortName'], 'gender': v['Gender'], 'locale': v['Locale'], 'engine': 'edge'}
-                for v in voices if not language_filter or v['Locale'].startswith(language_filter)]
+                for v in voices if _match(v['Locale'])]
     except (asyncio.TimeoutError, Exception) as e:
         print(f"[TTS] Failed to fetch Edge TTS voices: {e}")
         # Return empty list on failure - Kokoro voices will still be available
         return []
 
-def get_available_voices(language_filter="en"):
+def get_available_voices(language_filter=None):
     try:
         voices = asyncio.run(list_voices(language_filter))
     except Exception as e:
         print(f"[TTS] Error getting Edge voices: {e}")
         voices = []
+
+    # VieNeu preset voices (Vietnamese local)
+    if VIENEU_AVAILABLE:
+        try:
+            voices.extend(get_vieneu_tts().list_voices())
+        except Exception as e:
+            print(f"[TTS] VieNeu voice list error: {e}")
+    else:
+        # Still expose names so UI can show the engine option before first install finishes
+        for name in ("Thiện Minh", "Minh Quân", "Hải Đăng"):
+            voices.append({
+                'name': name, 'display_name': name, 'gender': '',
+                'locale': 'vi-VN', 'engine': 'vieneu', 'available': False,
+            })
 
     # Always add Kokoro voices (they'll have 'available' flag)
     voices.extend(get_kokoro_tts().get_voices())
@@ -292,8 +324,11 @@ def get_tts_status():
     elevenlabs = get_elevenlabs_tts()
     return {
         "edge_tts": True,
+        "vieneu_tts": VIENEU_AVAILABLE,
         "kokoro_tts": KOKORO_AVAILABLE,
-        "elevenlabs_tts": ELEVENLABS_AVAILABLE and elevenlabs.available
+        "elevenlabs_tts": ELEVENLABS_AVAILABLE and elevenlabs.available,
+        "default_engine": getattr(config, "TTS_ENGINE", "edge"),
+        "default_voice": getattr(config, "TTS_VOICE", ""),
     }
 
 def _save_audio_metadata(audio_metadata, audio_dir, engine):

@@ -10,7 +10,8 @@ numpy>=1.24
 moviepy>=2.2.1
 
 # ─── TTS ──────────────────────────────────────────────
-edge-tts>=7.3.1          # default narrator voice (free)
+edge-tts>=7.3.1          # free cloud fallback
+vieneu>=3.8.0            # local Vietnamese TTS (ONNX/CPU) — default when ANIFLOW_LOCALE=vi
 
 # ─── Web scraping / chapter downloads ─────────────────
 requests>=2.31

@@ -13,7 +13,7 @@ moviepy>=2.2.1
 edge-tts>=7.3.1          # default narrator voice (free)
 
 # ─── Web scraping / chapter downloads ─────────────────
-requests>=2.31
+requests>=2.34.2
 beautifulsoup4>=4.12
 lxml>=5.0
 curl_cffi>=0.17.0         # Cloudflare-friendly fetching

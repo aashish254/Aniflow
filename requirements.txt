@@ -1,7 +1,7 @@
 # ─── Core web app ─────────────────────────────────────
 flask>=3.0
 flask-socketio>=5.7.2
-aiofiles>=23.0
+aiofiles>=25.1.0
 
 # ─── Image / video processing ─────────────────────────
 opencv-python>=4.8

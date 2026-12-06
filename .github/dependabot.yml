@@ -6,9 +6,20 @@ updates:
       interval: "weekly"
       day: "monday"
     open-pull-requests-limit: 5
+    ignore:
+      # numpy 2.5+ requires Python >= 3.12; AniFlow supports Python 3.10-3.12
+      - dependency-name: "numpy"
+        versions: [">= 2.5.0"]
+      # Hold OpenCV 5 major upgrade until tested with ultralytics/easyocr
+      - dependency-name: "opencv-python"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
       interval: "weekly"
       day: "monday"
     open-pull-requests-limit: 5
+    groups:
+      codeql-action:
+        patterns:
+          - "github/codeql-action*"

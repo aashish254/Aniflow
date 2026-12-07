@@ -23,7 +23,7 @@ DrissionPage>=4.1      # headless-browser fallback for protected sites
 # ─── Panel detection (YOLO) ───────────────────────────
 ultralytics>=8.4.220
 torch>=2.0
-torchvision>=0.15
+torchvision>=0.29.2
 
 # ─── Text extraction (Magi v2) + bubble removal ──────
 transformers>=4.45

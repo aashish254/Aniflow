@@ -37,7 +37,7 @@ FALLBACK_MODEL = "qwen2.5vl:7b"
 
 # Bump when the narration prompt changes meaningfully — cached narrations made
 # with an older prompt are treated as stale and get regenerated on re-run.
-NARRATION_PROMPT_VERSION = 6
+NARRATION_PROMPT_VERSION = 7  # + humor spoof style + skip blank panels
 
 
 class Narrator:
@@ -55,6 +55,7 @@ class Narrator:
         self._context_buffer = []
         self._max_context = 10
         self.decoupled = getattr(config, 'DECOUPLED_NARRATION', True)
+        self.narration_style = getattr(config, 'NARRATION_STYLE', 'dramatic')
 
         self.vision_model = self._resolve_model(VISION_MODEL)
         self.writer_model = self._resolve_model(WRITER_MODEL)
@@ -396,14 +397,18 @@ class Narrator:
     def _write_cinematic_narration(self, visual_beat: str, key_dialogue: str,
                                     story_so_far: str, cast_characters: list[str],
                                     panel_image_b64: str = None,
-                                    cast_reference_images: list = None) -> str:
+                                    cast_reference_images: list = None,
+                                    narration_style: str = None) -> str:
         """
-        Phase 2: writes cinematic narration.
+        Phase 2: writes cinematic narration (dramatic) or humor spoof commentary.
         Text-only writer models (e.g. qwen2.5:14b) receive ONLY text tokens —
         the visual beat from Phase 1 stands in for the image. When the chosen
         writer IS a vision model (e.g. qwen2.5vl:7b), the panel image is
         attached too, so the writer sees the art directly.
         """
+        style = (narration_style or getattr(config, "NARRATION_STYLE", "dramatic") or "dramatic").lower()
+        humor = style in ("humor", "humour", "funny", "spoof", "roast")
+
         # ── Build the cast section ────────────────────────────────
         cast_section = ""
         if cast_characters:
@@ -418,67 +423,98 @@ class Narrator:
         else:
             continuity_section = "\nThis is the opening of the chapter. Set the scene and hook the viewer.\n"
 
-        # ── Build the full prompt ─────────────────────────────────
-        prompt = (
-            "You are the voice of a popular manhwa recap YouTube channel. You tell the story "
-            "straight: immersive, dramatic third-person narration that pulls the viewer in. "
-            "You take the characters and their emotions seriously — you are NEVER sarcastic, "
-            "never mock them, never break the fourth wall, and never use slang like 'bro' or "
-            "'dude' or winks at the audience. The viewer can SEE the art; your narration is the "
-            "story being told.\n\n"
-            "RULES:\n"
-            "1. This recap moves through HUNDREDS of panels — you get ONE line of voice-over per "
-            "panel. Write ONE sentence (two very short ones at most), 15-25 words total. Pick the "
-            "single most important thing this beat adds — emotion, motivation, or stakes — and say "
-            "only that. If it doesn't fit, cut content, never words. No padding, no description "
-            "that repeats the sentence you just wrote.\n"
-            "2. NEVER describe what's visually obvious. Narrate the inner story — what the "
-            "character feels, decides, risks — not what the drawing shows.\n"
-            "3. FLOW: your line continues the previous narration as ONE unbroken story. Use "
-            "quiet transitions ('and', 'so', 'but', 'moments later'). Never restart, never summarize.\n"
-            "4. PRESENT TENSE, THIRD PERSON, active voice. Smooth, novel-like spoken sentences.\n"
-            "5. Dialogue: weave in what was said naturally — paraphrase the meaning, or quote a "
-            "few words at most, always clear who is speaking. Never ignore the dialogue.\n"
-            "6. If this is the opening of the chapter, your line is the HOOK: open on the most "
-            "gripping question, tension, or turning point. NEVER start with 'This story begins' "
-            "or 'Meet our protagonist'.\n"
-            "7. NEVER mention panels, images, art, or the medium itself.\n"
-            "8. NEVER invent character names. Use only names from the Dialogue or KNOWN "
-            "CHARACTERS list; otherwise 'he', 'she', 'the young man', 'the girl'.\n"
-            "9. Output PLAIN TEXT ONLY — no markdown, no asterisks, no quotes around words, no "
-            "bold, no emojis. Your text is read aloud by a text-to-speech voice.\n"
-            "10. Match the rhythm to the moment: quiet scenes get gentle lines; turning points "
-            "get a short punch.\n\n"
-            "=========================================\n"
-            "TONE EXAMPLES (this is the voice — dramatic, sincere, ONE short line per panel)\n"
-            "=========================================\n"
-            "Visual Beat: Guy holding a sealed love letter at his desk.\n"
-            "Dialogue: 'This love letter... a whole semester in the making.'\n"
-            "Output: One letter, rewritten all semester — and today he finally hands it over.\n\n"
-            "Visual Beat: Same guy turns around in class, letter in hand.\n"
-            "Dialogue: 'Today I'm gonna give it to her.'\n"
-            "Output: His heart is pounding. No more rehearsals — he tells her today.\n\n"
-            "Visual Beat: A girl sits by the window, sneaking glances at him.\n"
-            "Dialogue: 'Because she occasionally peeks at me.'\n"
-            "Output: And he has proof: across the room, she keeps stealing glances at him.\n\n"
-            "Visual Beat: Phone screen showing a university admission result.\n"
-            "Dialogue: 'computer engineering'\n"
-            "Output: Ritsuki clawed his way out of nothing the day that admission notice lit up his screen.\n\n"
-            "Visual Beat: A truck slamming into someone at night.\n"
-            "Dialogue: (none)\n"
-            "Output: He never made it home. One instant of headlights, and it was over.\n\n"
-            "Visual Beat: The same guy waking up as a baby in a fantasy world.\n"
-            "Dialogue: (none)\n"
-            "Output: Then his eyes opened again — as a newborn, in a world he did not recognize.\n\n"
-            "=========================================\n"
-            "YOUR TURN\n"
-            "=========================================\n"
-            f"{cast_section}"
-            f"{continuity_section}\n"
-            f"Visual Beat: {visual_beat if visual_beat else '(no image description available)'}\n"
-            f"Dialogue: {key_dialogue if key_dialogue else '(none)'}\n\n"
-            "Output (ONE short sentence, 15-25 words, plain text, match the example voice above):"
-        )
+        if humor:
+            prompt = (
+                (getattr(config, "_HUMOR_SYSTEM_PROMPT_VI", "") or "")
+                + "\nRULES:\n"
+                "1. ONE short spoken line (1–2 sentences, ~15–35 Vietnamese words).\n"
+                "2. Funny spoof / light roast based on THIS panel's visual beat + dialogue — "
+                "do NOT invent new plot, do NOT read dialogue verbatim like OCR.\n"
+                "3. Skip ads/watermarks; if dialogue is empty or promo-only, output exactly: SKIP\n"
+                "4. Never mention panels, OCR, AI, or the medium.\n"
+                "5. Plain text only — TTS will read this aloud.\n\n"
+                "=========================================\n"
+                "EXAMPLES\n"
+                "=========================================\n"
+                "Visual Beat: Guy clutching a love letter, sweating.\n"
+                "Dialogue: 'Hôm nay mình sẽ đưa thư cho cô ấy.'\n"
+                "Output: Viết thư cả học kỳ rồi giờ mặt cứ như đi thi — crush nhìn một cái là tim nhảy tango.\n\n"
+                "Visual Beat: Promo banner 'đọc tại example.com'.\n"
+                "Dialogue: đọc tại example.com\n"
+                "Output: SKIP\n\n"
+                "=========================================\n"
+                "YOUR TURN\n"
+                "=========================================\n"
+                f"{cast_section}"
+                f"{continuity_section}\n"
+                f"Visual Beat: {visual_beat if visual_beat else '(no image description available)'}\n"
+                f"Dialogue: {key_dialogue if key_dialogue else '(none)'}\n\n"
+                "Output (humor line OR SKIP):"
+            )
+            prompt = config.NARRATION_HUMOR_LANGUAGE_DIRECTIVE + prompt
+        else:
+            # ── Build the full prompt ─────────────────────────────────
+            prompt = (
+                "You are the voice of a popular manhwa recap YouTube channel. You tell the story "
+                "straight: immersive, dramatic third-person narration that pulls the viewer in. "
+                "You take the characters and their emotions seriously — you are NEVER sarcastic, "
+                "never mock them, never break the fourth wall, and never use slang like 'bro' or "
+                "'dude' or winks at the audience. The viewer can SEE the art; your narration is the "
+                "story being told.\n\n"
+                "RULES:\n"
+                "1. This recap moves through HUNDREDS of panels — you get ONE line of voice-over per "
+                "panel. Write ONE sentence (two very short ones at most), 15-25 words total. Pick the "
+                "single most important thing this beat adds — emotion, motivation, or stakes — and say "
+                "only that. If it doesn't fit, cut content, never words. No padding, no description "
+                "that repeats the sentence you just wrote.\n"
+                "2. NEVER describe what's visually obvious. Narrate the inner story — what the "
+                "character feels, decides, risks — not what the drawing shows.\n"
+                "3. FLOW: your line continues the previous narration as ONE unbroken story. Use "
+                "quiet transitions ('and', 'so', 'but', 'moments later'). Never restart, never summarize.\n"
+                "4. PRESENT TENSE, THIRD PERSON, active voice. Smooth, novel-like spoken sentences.\n"
+                "5. Dialogue: weave in what was said naturally — paraphrase the meaning, or quote a "
+                "few words at most, always clear who is speaking. Never ignore the dialogue.\n"
+                "6. If this is the opening of the chapter, your line is the HOOK: open on the most "
+                "gripping question, tension, or turning point. NEVER start with 'This story begins' "
+                "or 'Meet our protagonist'.\n"
+                "7. NEVER mention panels, images, art, or the medium itself.\n"
+                "8. NEVER invent character names. Use only names from the Dialogue or KNOWN "
+                "CHARACTERS list; otherwise 'he', 'she', 'the young man', 'the girl'.\n"
+                "9. Output PLAIN TEXT ONLY — no markdown, no asterisks, no quotes around words, no "
+                "bold, no emojis. Your text is read aloud by a text-to-speech voice.\n"
+                "10. Match the rhythm to the moment: quiet scenes get gentle lines; turning points "
+                "get a short punch.\n\n"
+                "=========================================\n"
+                "TONE EXAMPLES (this is the voice — dramatic, sincere, ONE short line per panel)\n"
+                "=========================================\n"
+                "Visual Beat: Guy holding a sealed love letter at his desk.\n"
+                "Dialogue: 'This love letter... a whole semester in the making.'\n"
+                "Output: One letter, rewritten all semester — and today he finally hands it over.\n\n"
+                "Visual Beat: Same guy turns around in class, letter in hand.\n"
+                "Dialogue: 'Today I'm gonna give it to her.'\n"
+                "Output: His heart is pounding. No more rehearsals — he tells her today.\n\n"
+                "Visual Beat: A girl sits by the window, sneaking glances at him.\n"
+                "Dialogue: 'Because she occasionally peeks at me.'\n"
+                "Output: And he has proof: across the room, she keeps stealing glances at him.\n\n"
+                "Visual Beat: Phone screen showing a university admission result.\n"
+                "Dialogue: 'computer engineering'\n"
+                "Output: Ritsuki clawed his way out of nothing the day that admission notice lit up his screen.\n\n"
+                "Visual Beat: A truck slamming into someone at night.\n"
+                "Dialogue: (none)\n"
+                "Output: He never made it home. One instant of headlights, and it was over.\n\n"
+                "Visual Beat: The same guy waking up as a baby in a fantasy world.\n"
+                "Dialogue: (none)\n"
+                "Output: Then his eyes opened again — as a newborn, in a world he did not recognize.\n\n"
+                "=========================================\n"
+                "YOUR TURN\n"
+                "=========================================\n"
+                f"{cast_section}"
+                f"{continuity_section}\n"
+                f"Visual Beat: {visual_beat if visual_beat else '(no image description available)'}\n"
+                f"Dialogue: {key_dialogue if key_dialogue else '(none)'}\n\n"
+                "Output (ONE short sentence, 15-25 words, plain text, match the example voice above):"
+            )
+            prompt = config.NARRATION_LANGUAGE_DIRECTIVE + prompt
 
         try:
             # Vision-capable writers (qwen2.5vl:7b, llama3.2-vision, ...) get
@@ -616,7 +652,8 @@ class Narrator:
                     clean_cast.append(c)
 
         # ── Phase 2: Write cinematic narration ────────────────────
-        print(f"[Narrator] Panel {panel_id}: Phase 2 → writing cinematic narration...")
+        style = getattr(self, 'narration_style', None) or getattr(config, 'NARRATION_STYLE', 'dramatic')
+        print(f"[Narrator] Panel {panel_id}: Phase 2 → writing {style} narration...")
         # Last image in the list is the clean panel being narrated
         panel_image_b64 = images[-1] if images else None
         return self._write_cinematic_narration(
@@ -626,6 +663,7 @@ class Narrator:
             cast_characters=clean_cast,
             panel_image_b64=panel_image_b64,
             cast_reference_images=cast_reference_images or [],
+            narration_style=style,
         )
 
     def _write_narration_legacy(self, images: list, chapter_text: str,
@@ -704,6 +742,7 @@ class Narrator:
             "Write ONLY the narration text. No labels, no explanations, no preamble.\n\n"
             "Continue the story now:"
         )
+        prompt = config.NARRATION_LANGUAGE_DIRECTIVE + prompt
 
         try:
             narration = self.transport.chat(
@@ -801,7 +840,10 @@ class Narrator:
         """Strip AI preamble and artifacts from narration output."""
         if not text:
             return text
-        lines = text.strip().split('\n')
+        raw = text.strip()
+        if re.fullmatch(r'(?i)skip\.?', raw) or raw.upper() == 'SKIP':
+            return ''
+        lines = raw.split('\n')
         cleaned = []
         skip_starts = [
             'here is', "here's", 'sure,', 'certainly', 'of course',
@@ -812,6 +854,8 @@ class Narrator:
             line = line.strip()
             if not line:
                 continue
+            if re.fullmatch(r'(?i)skip\.?', line):
+                return ''
             if any(line.lower().startswith(p) for p in skip_starts):
                 for sep in [':', '-', '—']:
                     if sep in line:
@@ -827,7 +871,9 @@ class Narrator:
         result = result.replace('*', '')
         if result.startswith('"') and result.endswith('"'):
             result = result[1:-1]
-        return self._trim_narration(result.strip())
+        style = getattr(self, 'narration_style', '') or ''
+        max_words = 40 if style.lower() in ('humor', 'humour', 'funny', 'spoof', 'roast') else 30
+        return self._trim_narration(result.strip(), max_words=max_words)
 
     @staticmethod
     def _trim_narration(text: str, max_words: int = 30) -> str:

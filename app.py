@@ -54,6 +54,10 @@ def index():
 def get_status():
     deps = orchestrator.check_dependencies()
     deps['tts'] = get_tts_status()
+    deps['locale'] = getattr(config, 'ANIFLOW_LOCALE', 'en')
+    deps['tts_voice'] = getattr(config, 'TTS_VOICE', '')
+    deps['tts_engine'] = getattr(config, 'TTS_ENGINE', 'edge')
+    deps['narration_style'] = getattr(config, 'NARRATION_STYLE', 'dramatic')
     return jsonify(deps)
 
 @app.route('/api/projects', methods=['GET'])
@@ -2245,6 +2249,10 @@ def generate_voice_preview():
                 if not elevenlabs.available:
                     return jsonify({'error': 'ElevenLabs API key not configured'}), 400
                 result = elevenlabs.generate_speech(text, preview_path, voice=voice)
+            elif engine == 'vieneu':
+                print(f"[Preview] Generating VieNeu preview...")
+                result = generate_speech(text, preview_path, voice=voice, engine='vieneu')
+                print(f"[Preview] VieNeu generation complete!")
             else:  # edge
                 result = generate_speech(text, preview_path, voice=voice, engine='edge')
                 print(f"[Preview] Edge generation complete!")

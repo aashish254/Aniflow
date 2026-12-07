@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="vi">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#E3E5E1">
-<title>AniFlow — Manhwa Recap Studio</title>
-<meta name="description" content="AniFlow — Turn manhwa and webtoon chapters into recap videos with AI narration. Runs entirely on your machine.">
+<title>AniFlow — Studio Review Truyện</title>
+<meta name="description" content="AniFlow — Biến chương manhwa/webtoon thành video review có lời kể AI. Chạy hoàn toàn trên máy của bạn.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,weight@12..96,600;12..96,700;12..96,800&family=Instrument+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
@@ -37,11 +37,11 @@
     <!-- Panel 1 · Title card -->
     <section class="panel panel-title">
       <div class="panel-title-copy">
-        <div class="bubble-badge">Runs entirely on your machine</div>
-        <h1 class="hero-title">Pages in.<br>Recaps out.</h1>
+        <div class="bubble-badge">Chạy hoàn toàn trên máy của bạn</div>
+        <h1 class="hero-title">Đưa chương vào.<br>Ra video review.</h1>
         <p class="hero-subtitle">
-          Panel detection, dialogue extraction, AI narration, voiceover and render —
-          one vertical strip from raw chapters to an upload-ready video.
+          Tách panel, đọc thoại, AI kể chuyện kiểu review truyện, TTS và render —
+          một luồng từ chương thô tới video sẵn đăng.
         </p>
       </div>
       <div class="panel-title-art" aria-hidden="true">
@@ -84,7 +84,7 @@
 
     <!-- Panel 2 · Mode selection -->
     <section class="panel panel-modes">
-      <h2 class="panel-heading">Pick how the story is told</h2>
+      <h2 class="panel-heading">Chọn cách kể chuyện</h2>
       <div class="mode-selection">
         <!-- Dialogue Recap -->
         <div class="mode-card" onclick="selectMode('dialogue')" role="button" tabindex="0"
@@ -96,21 +96,21 @@
               <path d="M12 17.5V21M8.5 21h7" stroke="#1F4FD8" stroke-width="2" stroke-linecap="round"/>
             </svg>
           </div>
-          <div class="mode-card-title">Dialogue recap</div>
+          <div class="mode-card-title">Review thoại gốc</div>
           <div class="mode-card-desc">
-            Keep speech bubbles visible. Extract dialogue text from panels and convert
-            it directly to audio — let the original lines speak for themselves.
+            Giữ bong bóng thoại. Trích lời thoại từ panel rồi đọc thành audio —
+            để nguyên lời nhân vật.
           </div>
           <div class="mode-card-steps">
-            <span class="mode-step-tag">Load</span>
-            <span class="mode-step-tag">Stitch</span>
-            <span class="mode-step-tag">Detect</span>
-            <span class="mode-step-tag">Crop</span>
-            <span class="mode-step-tag">Extract text</span>
+            <span class="mode-step-tag">Nguồn</span>
+            <span class="mode-step-tag">Ghép</span>
+            <span class="mode-step-tag">Tách</span>
+            <span class="mode-step-tag">Cắt</span>
+            <span class="mode-step-tag">Đọc chữ</span>
             <span class="mode-step-tag">TTS</span>
             <span class="mode-step-tag">Video</span>
           </div>
-          <div class="mode-card-cta">Start building</div>
+          <div class="mode-card-cta">Bắt đầu</div>
         </div>
 
         <!-- Narrated Recap -->
@@ -128,30 +128,30 @@
               <path d="M10 13.8l5.2 2.2-5.2 2.2z" fill="#FFFFFF"/>
             </svg>
           </div>
-          <div class="mode-card-title">Narrated recap</div>
+          <div class="mode-card-title">Review truyện (AI kể)</div>
           <div class="mode-card-desc">
-            Remove speech bubbles for clean panels. AI narrates the story like a friend
-            recapping it for you — with Ollama, Gemini, or Claude.
+            Xóa bong bóng để lấy art sạch. AI kể lại như kênh review truyện —
+            dùng Ollama, Gemini hoặc Claude.
           </div>
           <div class="mode-card-steps">
-            <span class="mode-step-tag">Load</span>
-            <span class="mode-step-tag">Stitch</span>
-            <span class="mode-step-tag">Detect</span>
-            <span class="mode-step-tag">Crop</span>
-            <span class="mode-step-tag">Extract</span>
-            <span class="mode-step-tag">Clean</span>
-            <span class="mode-step-tag">Narrate</span>
+            <span class="mode-step-tag">Nguồn</span>
+            <span class="mode-step-tag">Ghép</span>
+            <span class="mode-step-tag">Tách</span>
+            <span class="mode-step-tag">Cắt</span>
+            <span class="mode-step-tag">Đọc chữ</span>
+            <span class="mode-step-tag">Làm sạch</span>
+            <span class="mode-step-tag">Kể chuyện</span>
             <span class="mode-step-tag">TTS</span>
             <span class="mode-step-tag">Video</span>
           </div>
-          <div class="mode-card-cta">Start building</div>
+          <div class="mode-card-cta">Bắt đầu</div>
         </div>
       </div>
     </section>
 
     <!-- Panel 3 · Recent projects -->
     <section class="panel panel-projects">
-      <h2 class="panel-heading">Recent projects</h2>
+      <h2 class="panel-heading">Dự án gần đây</h2>
       <div class="projects-grid" id="projectsGrid">
         <div class="empty-state" style="grid-column:1/-1">
           <div class="empty-state-icon">

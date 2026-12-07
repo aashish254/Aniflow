@@ -29,29 +29,29 @@ const APP = {
 
 // ─── Step Definitions ────────────────────────────────────
 const DIALOGUE_STEPS = [
-  { id: 'source',       label: 'Source',        title: 'Select Chapter Source',       subtitle: 'Choose the folder containing your manhwa chapter images' },
-  { id: 'stitch',       label: 'Stitch',        title: 'Stitch & Detect Panels',      subtitle: 'Stitch pages into strips and detect individual panels' },
-  { id: 'review',       label: 'Review',        title: 'Review Cropped Panels',       subtitle: 'Verify the detected and cropped panels look correct' },
-  { id: 'extract_text', label: 'Extract',       title: 'Extract Dialogue Text',       subtitle: 'Extract text from speech bubbles using AI vision' },
-  { id: 'review2',      label: 'Review Text',   title: 'Review Extracted Text',       subtitle: 'Verify the extracted text for each panel' },
-  { id: 'tts',          label: 'Audio',         title: 'Generate Audio',              subtitle: 'Convert extracted dialogue to speech' },
-  { id: 'video',        label: 'Video',         title: 'Generate Clips',              subtitle: 'Generate individual video clips for each panel' },
-  { id: 'review_clips', label: 'Review Clips',  title: 'Review Video Clips',          subtitle: 'Preview and download individual video clips' },
-  { id: 'sort_clips',   label: 'Sort Clips',    title: 'Sort & Organize Clips',       subtitle: 'Organize clips from multiple chapters into folders' },
+  { id: 'source',       label: 'Nguồn',         title: 'Chọn nguồn chương',           subtitle: 'Chọn thư mục chứa ảnh chương manhwa/webtoon' },
+  { id: 'stitch',       label: 'Ghép',          title: 'Ghép trang & tách panel',     subtitle: 'Ghép trang thành dải và phát hiện từng panel' },
+  { id: 'review',       label: 'Xem lại',       title: 'Xem lại panel đã cắt',        subtitle: 'Kiểm tra panel phát hiện và cắt đã đúng chưa' },
+  { id: 'extract_text', label: 'Đọc chữ',       title: 'Trích lời thoại',             subtitle: 'Đọc chữ trong bong bóng bằng AI vision' },
+  { id: 'review2',      label: 'Sửa chữ',       title: 'Xem lại lời thoại',           subtitle: 'Kiểm tra / chỉnh chữ đã trích cho từng panel' },
+  { id: 'tts',          label: 'Audio',         title: 'Tạo audio',                   subtitle: 'Chuyển lời thoại thành giọng nói (Edge TTS)' },
+  { id: 'video',        label: 'Video',         title: 'Tạo clip',                    subtitle: 'Render clip video cho từng panel' },
+  { id: 'review_clips', label: 'Xem clip',      title: 'Xem lại clip',                subtitle: 'Xem trước và tải từng clip' },
+  { id: 'sort_clips',   label: 'Sắp xếp',       title: 'Sắp xếp clip',                subtitle: 'Gom clip nhiều chương vào thư mục' },
 ];
 
 const NARRATED_STEPS = [
-  { id: 'source',       label: 'Source',        title: 'Select Chapter Source',       subtitle: 'Choose the folder containing your manhwa chapter images' },
-  { id: 'cast',         label: 'Cast',          title: 'Character Cast (Optional)',   subtitle: 'Scan chapters, group faces and name characters for accurate narration' },
-  { id: 'stitch',       label: 'Stitch',        title: 'Stitch & Two-Stage Detection', subtitle: 'Stitch pages, crop bubble panels, then detect & crop clean art panels' },
-  { id: 'review',       label: 'Review',        title: 'Review Art Panels',           subtitle: 'Verify the detected art panels (without bubble text) look correct' },
-  { id: 'extract_text', label: 'Extract',       title: 'Extract Dialogue Text',       subtitle: 'Extract text from the bubble panels (mapped to art panels)' },
-  { id: 'narrate',      label: 'Narrate',       title: 'AI Narration',                subtitle: 'Generate flowing 3rd-person narration from the mapped panels' },
-  { id: 'review2',      label: 'Review Text',   title: 'Review Narration',            subtitle: 'Check each panel\'s narration — edit or re-narrate any panel individually' },
-  { id: 'tts',          label: 'Audio',         title: 'Generate Audio',              subtitle: 'Convert narration to speech' },
-  { id: 'video',        label: 'Video',         title: 'Generate Clips',              subtitle: 'Combine narration audio with the clean art panels' },
-  { id: 'review_clips', label: 'Review Clips',  title: 'Review Video Clips',          subtitle: 'Preview and download individual video clips' },
-  { id: 'sort_clips',   label: 'Sort Clips',    title: 'Sort & Organize Clips',       subtitle: 'Organize clips from multiple chapters into folders' },
+  { id: 'source',       label: 'Nguồn',         title: 'Chọn nguồn chương',           subtitle: 'Chọn thư mục chứa ảnh chương manhwa/webtoon' },
+  { id: 'cast',         label: 'Cast',          title: 'Nhân vật (tuỳ chọn)',         subtitle: 'Quét mặt, nhóm và đặt tên để lời kể dùng đúng tên' },
+  { id: 'stitch',       label: 'Ghép',          title: 'Ghép & tách 2 giai đoạn',       subtitle: 'Ghép trang, cắt panel thoại, rồi tách panel art sạch' },
+  { id: 'review',       label: 'Xem lại',       title: 'Xem lại panel art',           subtitle: 'Kiểm tra panel art (không còn chữ bong bóng)' },
+  { id: 'extract_text', label: 'Đọc chữ',       title: 'Trích lời thoại',             subtitle: 'Đọc chữ từ panel bong bóng (map sang panel art)' },
+  { id: 'narrate',      label: 'Kể chuyện',     title: 'AI review truyện',            subtitle: 'Sinh lời kể ngôi 3 kiểu kênh review truyện' },
+  { id: 'review2',      label: 'Sửa lời kể',    title: 'Xem lại lời kể',              subtitle: 'Sửa hoặc tạo lại lời kể từng panel' },
+  { id: 'tts',          label: 'Audio',         title: 'Tạo audio',                   subtitle: 'Chuyển lời kể thành giọng nói tiếng Việt' },
+  { id: 'video',        label: 'Video',         title: 'Tạo clip',                    subtitle: 'Ghép audio lời kể với panel art sạch' },
+  { id: 'review_clips', label: 'Xem clip',      title: 'Xem lại clip',                subtitle: 'Xem trước và tải từng clip' },
+  { id: 'sort_clips',   label: 'Sắp xếp',       title: 'Sắp xếp clip',                subtitle: 'Gom clip nhiều chương vào thư mục' },
 ];
 
 // ─── Init ────────────────────────────────────────────────
@@ -68,7 +68,7 @@ async function checkStatus() {
     const d = await r.json();
     setDot('dotOllama', d.ollama?.running);
     setDot('dotFFmpeg', d.ffmpeg);
-    setDot('dotTTS', d.tts?.edge_tts || false);
+    setDot('dotTTS', d.tts?.vieneu_tts || d.tts?.edge_tts || false);
   } catch (e) { /* ignore */ }
 }
 
@@ -397,8 +397,9 @@ function renderSourceStep() {
         <div class="form-group">
           <label class="form-label">TTS Engine</label>
           <select class="form-select" id="settingTTSEngine" onchange="onTTSEngineChange(this)">
-            <option value="edge" selected>Edge TTS (free)</option>
-            <option value="kokoro">Kokoro TTS (local)</option>
+            <option value="vieneu" selected>VieNeu TTS (local VI, free)</option>
+            <option value="edge">Edge TTS (free cloud)</option>
+            <option value="kokoro">Kokoro TTS (local EN)</option>
             <option value="elevenlabs">ElevenLabs (premium)</option>
           </select>
         </div>
@@ -568,11 +569,11 @@ function renderSourceStep() {
   const engineSel = document.getElementById('settingTTSEngine');
   const pSettings = (APP.projectData && APP.projectData.settings) || null;
   if (engineSel) {
-    engineSel.value = (pSettings && pSettings.tts_engine) || localStorage.getItem('ttsEngine') || 'edge';
+    engineSel.value = (pSettings && pSettings.tts_engine) || localStorage.getItem('ttsEngine') || 'vieneu';
   }
   refreshVoiceOptions(
-    engineSel ? engineSel.value : 'edge',
-    (pSettings && pSettings.tts_voice) || localStorage.getItem('ttsVoice_' + (engineSel ? engineSel.value : 'edge')));
+    engineSel ? engineSel.value : 'vieneu',
+    (pSettings && pSettings.tts_voice) || localStorage.getItem('ttsVoice_' + (engineSel ? engineSel.value : 'vieneu')));
   if (pSettings) prefillSourceSettings(pSettings);
 }
 
@@ -923,7 +924,8 @@ async function refreshVoiceOptions(engine, preferred) {
   if (preferred && voices.some(v => v.name === preferred)) sel.value = preferred;
   else {
     const remembered = localStorage.getItem('ttsVoice_' + engine);
-    const fallbackDefault = engine === 'edge' ? 'en-US-ChristopherNeural' : null;
+    const fallbackDefault = engine === 'vieneu' ? 'Thiện Minh'
+      : (engine === 'edge' ? 'vi-VN-NamMinhNeural' : null);
     const fallbackOk = fallbackDefault && voices.some(v => v.name === fallbackDefault);
     if (remembered && voices.some(v => v.name === remembered)) sel.value = remembered;
     else if (fallbackOk) sel.value = fallbackDefault;
@@ -3012,10 +3014,18 @@ function renderNarrateStep() {
     <div id="chapterNavSlot">${renderChapterNavigation()}</div>
 
     <p class="text-sm text-dim mb-2">
-      Choose how the AI writes your narration — run it locally (free, private, needs a decent PC)
-      or in the cloud with Gemini (fast, works on any PC). Both use your extracted dialogue,
-      panel images, chapter context and cast for a flowing story.
+      Chọn cách AI viết lời kể — local Ollama (miễn phí) hoặc cloud. Humor mode viết bình luận spoof hài
+      từ panel + thoại (không đọc OCR máy); bỏ panel trống / QC / quảng cáo.
     </p>
+
+    <div class="form-group mb-2">
+      <label class="form-label">Phong cách lời kể / Narration style</label>
+      <select class="form-select" id="settingNarrationStyle">
+        <option value="dramatic">Review truyện (kịch tính)</option>
+        <option value="humor">Review hài / spoof (humor)</option>
+      </select>
+      <div class="text-xs text-dim mt-1">Humor: LLM cà khịa nhẹ dựa trên panel + thoại; bỏ panel không chữ / banner ads.</div>
+    </div>
 
     <div class="ai-backend-grid" id="aiBackendGrid">
       <div class="ai-backend-card selected" onclick="selectAIBackend('ollama', this)">
@@ -3049,6 +3059,10 @@ function renderNarrateStep() {
 
   APP.settings.ai_backend = 'ollama';
   renderOllamaSettings();
+  const styleSel = document.getElementById('settingNarrationStyle');
+  if (styleSel) {
+    styleSel.value = localStorage.getItem('narrationStyle') || 'humor';
+  }
 
   const actions = document.getElementById('stepActions');
   actions.innerHTML = `
@@ -3069,18 +3083,20 @@ function renderNarrateStep() {
 }
 
 function renderOllamaSettings() {
-  const savedModel = localStorage.getItem('ollamaNarrateModel') || 'gemma3:27b';
+  const savedModel = localStorage.getItem('ollamaNarrateModel') || 'qwen-uncensored:latest';
   document.getElementById('aiBackendSettings').innerHTML = `
     <div class="form-group">
       <label class="form-label">Ollama Model (the writer)</label>
       <select class="form-select" id="settingOllamaModel">
-        <option value="gemma3:27b">gemma3:27b (recommended — best narration quality, runs locally)</option>
+        <option value="qwen-uncensored:latest">qwen-uncensored (đã có trên máy — humor ok)</option>
+        <option value="hf.co/mradermacher/Qwen3.5-4B-SOMPOA-heresy-v2-GGUF:Q4_K_M">Qwen3.5-4B (đã có)</option>
+        <option value="gemma3:27b">gemma3:27b (recommended — best narration quality)</option>
         <option value="qwen2.5vl:7b">qwen2.5vl:7b (vision — sees the panel + cast faces)</option>
         <option value="qwen2.5:14b">qwen2.5:14b (text-only, lighter than 27b)</option>
         <option value="qwen2.5vl:3b">qwen2.5vl:3b (fastest vision)</option>
       </select>
     </div>
-    <div class="text-xs text-dim">Runs 100% on your machine via Ollama. The vision parser (qwen2.5vl:3b) reads the panel, then the writer model drafts the recap line. Pull the writer first: <code>ollama pull gemma3:27b</code></div>`;
+    <div class="text-xs text-dim">Chạy 100% local qua Ollama. Humor mode dùng writer text; vision parser (qwen2.5vl:*) đọc panel nếu có. Pull: <code>ollama pull qwen2.5vl:3b</code></div>`;
   const sel = document.getElementById('settingOllamaModel');
   if ([...sel.options].some(o => o.value === savedModel)) sel.value = savedModel;
 }
@@ -3180,6 +3196,10 @@ async function runNarrate() {
     settings: { pipeline_mode: APP.mode || 'narrated' },
   };
 
+  const narrStyle = document.getElementById('settingNarrationStyle')?.value || 'humor';
+  payload.settings.narration_style = narrStyle;
+  localStorage.setItem('narrationStyle', narrStyle);
+
   if (backend === 'ollama') {
     const model = document.getElementById('settingOllamaModel')?.value;
     if (model) {
@@ -3262,9 +3282,10 @@ function renderTTSStep() {
     <div class="form-group">
       <label class="form-label">TTS Engine</label>
       <select class="form-select" id="ttsEngine" onchange="handleTTSEngineChange()">
+        <option value="vieneu" selected>VieNeu TTS (Local Vietnamese, free)</option>
         <option value="edge">Edge TTS (Free, Cloud-based)</option>
-        <option value="kokoro">Kokoro TTS (Local, High Quality)</option>
-        <option value="elevenlabs">ElevenLabs (Premium, Best Quality)</option>
+        <option value="kokoro">Kokoro TTS (Local EN)</option>
+        <option value="elevenlabs">ElevenLabs (Premium)</option>
       </select>
     </div>
 
@@ -3355,8 +3376,8 @@ function renderTTSStep() {
       <button class="btn btn-primary" onclick="nextStep()" id="btnTTSNext">Continue →</button>
     </div>`;
 
-  // Initialize: Load voices and set up engine
-  loadVoicesForEngine('edge');
+  // Initialize: Load voices and set up engine (VieNeu default for VI)
+  loadVoicesForEngine('vieneu');
 }
 
 async function handleTTSEngineChange() {
@@ -3613,11 +3634,12 @@ async function runTTS() {
   showProgress('tts');
 
   // Update settings with current TTS choices
-  const engine = document.getElementById('ttsEngine')?.value || 'edge';
+  const engine = document.getElementById('ttsEngine')?.value || 'vieneu';
   const settings = {
     pipeline_mode: APP.mode || 'dialogue',
     tts_engine: engine,
-    tts_voice: document.getElementById('ttsVoice')?.value || 'en-US-ChristopherNeural',
+    tts_voice: document.getElementById('ttsVoice')?.value
+      || (engine === 'vieneu' ? 'Thiện Minh' : 'vi-VN-NamMinhNeural'),
   };
 
   // Add engine-specific settings

@@ -15,6 +15,8 @@ from datetime import datetime
 from pathlib import Path
 import config
 from pipeline.downloader import load_from_folder, validate_images
+from pipeline.stitcher import stitch_images, export_dataset_stitched
+from pipeline.cropper import crop_panels
 
 
 def _safe_path_join(base_dir: str, filename: str) -> str:
@@ -2206,7 +2208,9 @@ class Orchestrator:
                     same_style = (
                         (state.settings.get('narration_backend') or 'ollama') ==
                         (state.settings.get('last_narration_backend') or 'ollama') and
-                        int(state.settings.get('narration_prompt_version') or 1) == NARRATION_PROMPT_VERSION
+                        int(state.settings.get('narration_prompt_version') or 1) == NARRATION_PROMPT_VERSION and
+                        (state.settings.get('narration_style') or config.NARRATION_STYLE or 'dramatic') ==
+                        (state.settings.get('last_narration_style') or 'dramatic')
                     )
                     if not missing:
                         if same_style:
@@ -2291,13 +2295,27 @@ class Orchestrator:
                 self.narrator._resolve_model_name()
                 print("[NarrateMapped] Backend: LOCAL OLLAMA")
 
+            narration_style = (
+                state.settings.get('narration_style')
+                or getattr(config, 'NARRATION_STYLE', 'dramatic')
+                or 'dramatic'
+            ).strip().lower()
+            self.narrator.narration_style = narration_style
+            humor_mode = narration_style in ('humor', 'humour', 'funny', 'spoof', 'roast')
+            require_dialogue = humor_mode and getattr(config, 'HUMOR_REQUIRE_DIALOGUE', True)
+            print(f"[NarrateMapped] Style: {narration_style}"
+                  f"{' (skip blank/ad panels)' if require_dialogue else ''}")
+
             # Load character names from cast if a cast file is set
             cast_characters = self._load_cast_characters(state)
             cast_reference_images = self._load_cast_reference_images(state)
             if cast_reference_images:
                 print(f"[NarrateMapped] Cast: {len(cast_characters)} characters, {len(cast_reference_images)} reference faces loaded")
 
+            from pipeline.panel_filters import should_skip_panel_for_narration, strip_watermarks
+
             narration_entries = []
+            skipped_panels = 0
 
             for i, panel in enumerate(state.panels):
                 if self._should_cancel: return state
@@ -2316,6 +2334,7 @@ class Orchestrator:
                         'dialogue': panel.get('text', ''),
                         'narration': existing_narr,
                         'backend': narration_backend,
+                        'style': narration_style,
                     })
                     continue
 
@@ -2332,6 +2351,30 @@ class Orchestrator:
                 # FALLBACK: If no parent mapping, use the parsed chapter text by panel index
                 if not panel_dialogue:
                     panel_dialogue = text_by_panel_index.get(panel['panel_id'], '')
+
+                panel_dialogue = strip_watermarks(panel_dialogue)
+                skip, skip_reason = should_skip_panel_for_narration(
+                    panel, panel_dialogue, require_dialogue=require_dialogue or humor_mode)
+                # Always drop obvious ad/promo panels even in dramatic mode
+                if skip and (skip_reason.startswith('ad') or skip_reason.startswith('thin')
+                             or (humor_mode and skip_reason == 'no-dialogue')):
+                    skipped_panels += 1
+                    panel['narration'] = ''
+                    panel['scene_narration'] = ''
+                    panel['text'] = panel_dialogue
+                    panel['skipped_narration'] = skip_reason
+                    narration_entries.append({
+                        'panel_id': panel['panel_id'],
+                        'art_panel_path': panel['path'],
+                        'parent_panel_path': parent_path,
+                        'dialogue': panel_dialogue,
+                        'narration': '',
+                        'backend': narration_backend,
+                        'style': narration_style,
+                        'skipped': skip_reason,
+                    })
+                    print(f"[NarrateMapped] Skip panel {panel['panel_id']}: {skip_reason}")
+                    continue
 
                 # Build the narration prompt with both images and text context
                 art_panel_path = panel['path']
@@ -2359,7 +2402,7 @@ class Orchestrator:
                     if gemini_narr is not None:
                         story_so_far = " ".join(
                             e['narration'] for e in narration_entries[-6:]
-                            if not e['narration'].startswith('['))
+                            if e.get('narration') and not e['narration'].startswith('['))
                         narration = gemini_narr.narrate_panel(
                             art_panel_path=art_panel_path,
                             bubble_panel_path=parent_path,
@@ -2396,6 +2439,11 @@ class Orchestrator:
                     print(f"[NarrateMapped] Error on panel {panel['panel_id']}: {e}")
                     narration = f"[Panel {panel['panel_id']}] (narration failed)"
 
+                if not (narration or '').strip() or (narration or '').strip().upper() == 'SKIP':
+                    skipped_panels += 1
+                    narration = ''
+                    panel['skipped_narration'] = 'model-skip-or-empty'
+
                 entry = {
                     'panel_id': panel['panel_id'],
                     'art_panel_path': art_panel_path,
@@ -2403,6 +2451,7 @@ class Orchestrator:
                     'dialogue': panel_dialogue,
                     'narration': narration,
                     'backend': narration_backend,
+                    'style': narration_style,
                 }
                 narration_entries.append(entry)
 
@@ -2420,6 +2469,8 @@ class Orchestrator:
                 lines = []
                 for e in narration_entries:
                     lines.append(f"=== Panel {e['panel_id']} ===")
+                    if e.get('skipped'):
+                        lines.append(f"[Skipped] {e['skipped']}")
                     if e['dialogue']:
                         lines.append(f"[Dialogue] {e['dialogue']}")
                     lines.append(f"[Narration] {e['narration']}")
@@ -2437,12 +2488,14 @@ class Orchestrator:
             # with the SAME backend resumes from cache, while switching
             # backends (local ↔ gemini) re-narrates.
             state.settings['last_narration_backend'] = narration_backend
+            state.settings['last_narration_style'] = narration_style
             from pipeline.narrator import NARRATION_PROMPT_VERSION
             state.settings['narration_prompt_version'] = NARRATION_PROMPT_VERSION
             state.save()
-            print(f"[NarrateMapped] Saved narration for {len(narration_entries)} panels to {narration_dir}")
+            print(f"[NarrateMapped] Saved narration for {len(narration_entries)} panels "
+                  f"({skipped_panels} skipped) to {narration_dir}")
             self._emit_progress('narrate_mapped', len(state.panels), len(state.panels),
-                f"Narration complete for {len(narration_entries)} panels")
+                f"Narration complete: {len(narration_entries)} panels, {skipped_panels} skipped")
         except Exception as e:
             state.error = str(e)
             state.save()
@@ -2607,7 +2660,7 @@ class Orchestrator:
                 voice=state.settings.get('tts_voice'),
                 rate=state.settings.get('tts_rate'),
                 pitch=state.settings.get('tts_pitch'),
-                engine=state.settings.get('tts_engine', 'edge'),
+                engine=state.settings.get('tts_engine', getattr(config, 'TTS_ENGINE', 'vieneu')),
                 speed=state.settings.get('tts_speed', 1.0),
                 text_field=text_field,
                 progress_callback=lambda c, t, m: self._emit_progress('tts', c, t, m))

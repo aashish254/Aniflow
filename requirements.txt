@@ -4,7 +4,7 @@ flask-socketio>=5.7.2
 aiofiles>=25.1.0
 
 # ─── Image / video processing ─────────────────────────
-opencv-python>=4.8
+opencv-python>=5.1.0.95
 Pillow>=10.0
 numpy>=1.24
 moviepy>=2.2.1
